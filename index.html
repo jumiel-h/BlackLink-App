@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BlackLink Network — ISP Billing & Due-Date Portal</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --sidebar: #09090b;
+    --sidebar-text: #e4e4e7;
+    --sidebar-muted: #a1a1aa;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #09090b;
+    --accent-hover: #27272a;
+    --paid-bg: #dcfce7;
+    --paid-fg: #166534;
+    --due-bg: #fef3c7;
+    --due-fg: #92400e;
+    --overdue-bg: #fee2e2;
+    --overdue-fg: #991b1b;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* Login View */
+  .login-wrap {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+  }
+  @media (max-width: 860px) {
+    .login-wrap { grid-template-columns: 1fr; }
+    .login-brand { display: none; }
+  }
+  .login-brand {
+    background: var(--sidebar);
+    color: #fff;
+    padding: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .brand-logo-box {
+    background: #ffffff;
+    color: #09090b;
+    padding: 16px 20px;
+    border-radius: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    max-width: 420px;
+  }
+  .brand-logo-box img {
+    height: 68px;
+    width: auto;
+    object-fit: contain;
+  }
+  .brand-fallback {
+    display: none;
+    flex-direction: column;
+  }
+  .brand-fallback strong { font-size: 1.35rem; letter-spacing: -0.02em; }
+  .brand-fallback span { font-size: 0.85rem; color: #475569; font-style: italic; }
+
+  .login-form-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
+  }
+  .login-card h1 { font-size: 1.45rem; margin-bottom: 6px; }
+  .login-card p.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+
+  .demo-pills { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+  .pill-btn {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill-btn:hover { border-color: #09090b; background: #f1f5f9; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; color: #334155; }
+  .field input, .field select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font-size: 0.92rem;
+    background: #fff;
+  }
+  .field input:focus, .field select:focus { outline: 2px solid #09090b; border-color: #09090b; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: 0.15s ease;
+  }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 7px; }
+  .btn-outline { background: #fff; border-color: #cbd5e1; color: var(--text); }
+  .btn-outline:hover { background: #f1f5f9; }
+  .btn-success { background: #15803d; color: #fff; }
+  .btn-success:hover { background: #166534; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+
+  .error-msg {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    margin-bottom: 14px;
+    display: none;
+  }
+
+  /* App Shell */
+  .app-shell { display: none; min-height: 100vh; }
+  .app-shell.active { display: flex; }
+
+  .sidebar {
+    width: 250px;
+    background: var(--sidebar);
+    color: var(--sidebar-text);
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .side-brand {
+    background: #ffffff;
+    color: #09090b;
+    padding: 10px 12px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .side-brand img { height: 38px; width: auto; object-fit: contain; }
+  .side-brand-text { line-height: 1.15; }
+  .side-brand-text strong { font-size: 0.92rem; display: block; }
+  .side-brand-text span { font-size: 0.68rem; color: #475569; font-style: italic; }
+
+  .nav-list { display: flex; flex-direction: column; gap: 4px; }
+  .nav-btn {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--sidebar-muted);
+    border: none;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .nav-btn:hover { background: #18181b; color: #fff; }
+  .nav-btn.active { background: #27272a; color: #fff; font-weight: 600; }
+
+  .side-footer { border-top: 1px solid #27272a; padding-top: 14px; font-size: 0.8rem; }
+  .role-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: #27272a;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .main-area { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .topbar h2 { font-size: 1.15rem; }
+  .search-box {
+    padding: 8px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    min-width: 240px;
+  }
+
+  .content { padding: 24px; max-width: 1320px; width: 100%; margin: 0 auto; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .kpi-card .label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+  .kpi-card .value { font-size: 1.5rem; font-weight: 700; margin-top: 6px; }
+  .kpi-card .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .tab-btn.active { background: #09090b; color: #fff; border-color: #09090b; }
+
+  .table-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th {
+    text-align: left;
+    padding: 12px 14px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .badge-paid { background: var(--paid-bg); color: var(--paid-fg); }
+  .badge-due { background: var(--due-bg); color: var(--due-fg); }
+  .badge-overdue { background: var(--overdue-bg); color: var(--overdue-fg); }
+
+  .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 14px;
+    width: 100%;
+    max-width: 480px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .modal-head h3 { font-size: 1.05rem; }
+  .close-x { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--muted); }
+
+  .receipt-box {
+    background: #f8fafc;
+    border: 1px dashed #94a3b8;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    white-space: pre-wrap;
+    margin-bottom: 14px;
+  }
+
+  .panel-section { display: none; }
+  .panel-section.active { display: block; }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .card-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #09090b;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ===== Responsive layout ===== */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { overflow-x: hidden; min-height: 100dvh; }
+  img { max-width: 100%; }
+  .login-wrap, .app-shell { min-height: 100dvh; }
+
+  .topbar-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .topbar-title h2 { overflow-wrap: anywhere; }
+  .topbar-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search-box { max-width: 100%; }
+
+  .menu-toggle {
+    display: none;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--text);
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .menu-toggle span,
+  .menu-toggle span::before,
+  .menu-toggle span::after {
+    display: block;
+    width: 18px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 2px;
+    position: relative;
+  }
+  .menu-toggle span::before,
+  .menu-toggle span::after { content: ""; position: absolute; left: 0; }
+  .menu-toggle span::before { top: -6px; }
+  .menu-toggle span::after { top: 6px; }
+
+  .sidebar-close {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--sidebar-muted);
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px 8px;
+    margin-left: auto;
+  }
+  .side-brand-row { display: flex; align-items: flex-start; gap: 6px; }
+  .side-brand-row .side-brand { flex: 1; min-width: 0; }
+
+  .sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(9, 9, 11, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 40;
+  }
+
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+  .list-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+  .list-row > div { min-width: 0; overflow-wrap: anywhere; }
+  .list-row .btn { flex-shrink: 0; }
+  .receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .receipt-actions .btn { flex: 1 1 auto; width: auto; }
+  .ref-date { font-size: 0.8rem; color: #64748b; }
+
+  /* Tablet & mobile: off-canvas sidebar */
+  @media (max-width: 900px) {
+    .app-shell.active { display: block; }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: min(280px, 84vw);
+      z-index: 45;
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+      overflow-y: auto;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+    }
+    .app-shell.nav-open .sidebar { transform: translateX(0); }
+    .app-shell.nav-open .sidebar-overlay { opacity: 1; pointer-events: auto; }
+    .sidebar-close { display: block; }
+    .nav-btn { padding: 12px 14px; font-size: 0.95rem; }
+
+    .menu-toggle { display: inline-flex; }
+    .main-area { width: 100%; min-height: 100dvh; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 12px 16px;
+    }
+    .topbar h2 { font-size: 1.05rem; }
+
+    .content { padding: 16px; max-width: none; }
+  }
+
+  /* Phones */
+  @media (max-width: 640px) {
+    .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .topbar-actions { width: 100%; flex-wrap: nowrap; }
+    .search-box { min-width: 0; flex: 1 1 auto; width: 100%; padding: 10px 12px; }
+    .topbar-actions .btn { flex-shrink: 0; padding: 10px 12px; }
+
+    /* Prevent mobile zoom on focus & larger tap targets */
+    .field input, .field select, .search-box { font-size: 16px; }
+    .field input, .field select { padding: 11px 12px; }
+    .btn { min-height: 40px; }
+    .btn-sm { min-height: 36px; padding: 8px 12px; }
+
+    .content { padding: 12px; }
+
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .kpi-card { padding: 14px; min-width: 0; }
+    .kpi-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .kpi-card .label { font-size: 0.7rem; }
+    .kpi-card .value { font-size: 1.2rem; overflow-wrap: anywhere; }
+    .kpi-card .hint { font-size: 0.72rem; }
+
+    .toolbar { flex-direction: column; align-items: stretch; gap: 10px; }
+    .filter-tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .filter-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { flex-shrink: 0; padding: 8px 12px; }
+
+    /* Tables become stacked cards */
+    .table-card { background: transparent; border: none; border-radius: 0; overflow: visible; }
+    .table-card table, .table-card tbody, .table-card tr, .table-card td { display: block; width: 100%; }
+    .table-card thead { display: none; }
+    .table-card tr {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 14px;
+      margin-bottom: 10px;
+    }
+    .table-card td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .table-card tr td:last-child { border-bottom: none; }
+    .table-card td::before {
+      content: attr(data-label);
+      flex-shrink: 0;
+      max-width: 45%;
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #64748b;
+    }
+    .table-card td.cell-primary { display: block; text-align: left; padding-top: 10px; }
+    .table-card td.cell-primary::before,
+    .table-card td.cell-actions::before,
+    .table-card td[colspan]::before { display: none; }
+    .table-card td[colspan] { display: block; text-align: center; }
+    .table-card td.cell-actions { display: block; }
+    .table-card .actions-cell { width: 100%; }
+    .table-card .actions-cell .btn { flex: 1 1 0; }
+
+    .card-box { padding: 16px; }
+
+    .modal-backdrop { padding: 10px; align-items: flex-end; }
+    .modal-box { padding: 18px; border-radius: 14px; max-height: 92dvh; }
+
+    .login-form-panel { padding: 20px 14px; }
+    .login-card { padding: 22px 18px; }
+
+    .toast { left: 12px; right: 12px; bottom: 16px; text-align: center; }
+  }
+</style>
+<meta name="theme-color" content="#09090b" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="BlackLink" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="644.jpg" />
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<section id="loginView" class="login-wrap">
+  <div class="login-brand">
+    <div>
+      <div class="brand-logo-box">
+        <img src="644.jpg" alt="BlackLink Network Logo" onerror="this.style.display='none'; document.getElementById('brandFallback').style.display='flex';" />
+        <div id="brandFallback" class="brand-fallback">
+          <strong>BlackLink Network</strong>
+          <span>Bridging Communication</span>
+        </div>
+      </div>
+      <h2 style="font-size:1.65rem; margin-top:28px; line-height:1.25;">ISP Client Billing &amp; Monthly Due-Date Portal</h2>
+      <p style="color:#a1a1aa; margin-top:10px; font-size:0.95rem; line-height:1.5;">
+        Track monthly subscriber due dates, monitor overdue accounts, record Cash or GCash collections, and send instant Messenger or SMS receipts.
+      </p>
+    </div>
+    <div style="font-size:0.8rem; color:#71717a;">
+      BlackLink Network &bull; Bridging Communication &bull; PHP (&#8369;) Billing
+    </div>
+  </div>
+
+  <div class="login-form-panel">
+    <div class="login-card">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:14px;">
+        <img src="644.jpg" alt="BlackLink" style="height:36px; object-fit:contain;" onerror="this.style.display='none'" />
+        <div>
+          <div style="font-weight:700; font-size:0.95rem;">BlackLink Network</div>
+          <div style="font-size:0.74rem; color:#64748b; font-style:italic;">Bridging Communication</div>
+        </div>
+      </div>
+
+      <h1>Sign In</h1>
+      <p class="sub">Access Admin controls or Employee / Collector billing tools.</p>
+
+      <div class="demo-pills">
+        <button type="button" class="pill-btn" onclick="fillDemo('admin')">Admin Demo (admin)</button>
+        <button type="button" class="pill-btn" onclick="fillDemo('employee')">Employee Demo (staff)</button>
+      </div>
+
+      <div id="loginError" class="error-msg">Invalid username or password.</div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label for="usernameInput">Username</label>
+          <input id="usernameInput" type="text" placeholder="e.g., admin or staff" required />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Password</label>
+          <input id="passwordInput" type="password" placeholder="Enter password" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Log In to Portal</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- APP SHELL -->
+<div id="appShell" class="app-shell">
+  <div class="sidebar-overlay" onclick="closeSidebar()"></div>
+  <aside class="sidebar" id="sidebar">
+    <div>
+      <div class="side-brand-row">
+        <div class="side-brand">
+          <img src="644.jpg" alt="BlackLink Logo" onerror="this.style.display='none'" />
+          <div class="side-brand-text">
+            <strong>BlackLink Network</strong>
+            <span>Bridging Communication</span>
+          </div>
+        </div>
+        <button type="button" class="sidebar-close" aria-label="Close menu" onclick="closeSidebar()">&times;</button>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-nav="clients" onclick="switchSection('clients', this)">Due Dates &amp; Clients</button>
+        <button class="nav-btn" data-nav="payments" onclick="switchSection('payments', this)">Payment History</button>
+        <button class="nav-btn admin-only" data-nav="plans" onclick="switchSection('plans', this)">Internet Plans</button>
+        <button class="nav-btn admin-only" data-nav="staff" onclick="switchSection('staff', this)">Employees &amp; Logins</button>
+      </nav>
+    </div>
+
+    <div class="side-footer">
+      <div id="activeRoleBadge" class="role-badge">ADMIN</div>
+      <div id="activeUserLabel" style="margin-bottom:10px; color:#e4e4e7;">Administrator</div>
+      <button type="button" class="btn btn-outline btn-sm" style="width:100%;" onclick="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-title">
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()"><span></span></button>
+        <h2 id="pageTitle">Due Dates &amp; Client Accounts</h2>
+      </div>
+      <div class="topbar-actions">
+        <input id="searchInput" class="search-box" type="text" placeholder="Search client, area, phone..." oninput="renderClients()" />
+        <button type="button" class="btn btn-primary btn-sm" style="width:auto;" onclick="openClientModal()">+ Add Client</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- KPI CARDS -->
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <!-- SECTION 1: CLIENTS & DUE DATES -->
+      <section id="sec-clients" class="panel-section active">
+        <div class="toolbar">
+          <div class="filter-tabs">
+            <button class="tab-btn active" data-filter="ALL" onclick="setStatusFilter('ALL', this)">All Clients</button>
+            <button class="tab-btn" data-filter="OVERDUE" onclick="setStatusFilter('OVERDUE', this)">Overdue</button>
+            <button class="tab-btn" data-filter="DUE_SOON" onclick="setStatusFilter('DUE_SOON', this)">Due Soon (&#8804;5d)</button>
+            <button class="tab-btn" data-filter="PAID" onclick="setStatusFilter('PAID', this)">Paid This Cycle</button>
+          </div>
+          <div class="ref-date">
+            Reference Date: <strong id="refDateLabel"></strong>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Client &amp; Area</th>
+                <th>Plan</th>
+                <th>Monthly Due Day</th>
+                <th>Due Status</th>
+                <th>Balance</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="clientsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 2: PAYMENT HISTORY -->
+      <section id="sec-payments" class="panel-section">
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th>Receipt #</th>
+                <th>Date</th>
+                <th>Client</th>
+                <th>Method</th>
+                <th>Amount</th>
+                <th>Recorded By</th>
+                <th>Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 3: PLANS (ADMIN) -->
+      <section id="sec-plans" class="panel-section">
+        <div class="grid-2">
+          <div class="card-box">
+            <h3 style="margin-bottom:12px;">Add Internet Plan</h3>
+            <form onsubmit="addPlan(event)">
+              <div class="field">
+                <label>Plan Name &amp; Speed</label>
+                <input id="planName" type="text" placeholder="e.g., Fiber 50 Mbps" required />
+              </div>
+              <div class="field">
+                <label>Monthly Rate (&#8369;)</label>
+                <input id="planRate" type="number" min="1" step="0.01" placeholder="1299" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Save Plan</button>
+            </form>
+          </div>
+          <div class="card-box">
+            <h3 style="margin-bottom:12px;">Active Plans</h3>
+            <div id="plansList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: STAFF / EMPLOYEES (ADMIN) -->
+      <section id="sec-staff" class="panel-section">
+        <div class="grid-2">
+          <div class="card-box">
+            <h3 style="margin-bottom:12px;">Create Employee Login</h3>
+            <form onsubmit="addEmployee(event)">
+              <div class="field">
+                <label>Employee Full Name</label>
+                <input id="empName" type="text" placeholder="e.g., Carlo Reyes" required />
+              </div>
+              <div class="field">
+                <label>Username</label>
+                <input id="empUser" type="text" placeholder="e.g., carlo" required />
+              </div>
+              <div class="field">
+                <label>Password</label>
+                <input id="empPass" type="text" placeholder="Set password" required />
+              </div>
+              <button type="submit" class="btn btn-primary">Add Employee Account</button>
+            </form>
+          </div>
+          <div class="card-box">
+            <h3 style="margin-bottom:12px;">Registered Accounts</h3>
+            <div id="staffList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- ADD / EDIT CLIENT MODAL -->
+<div id="clientModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="clientModalTitle">Add Subscriber</h3>
+      <button class="close-x" onclick="closeModal('clientModal')">&times;</button>
+    </div>
+    <form onsubmit="saveClient(event)">
+      <input type="hidden" id="editClientId" />
+      <div class="field">
+        <label>Subscriber Full Name</label>
+        <input id="cName" type="text" required />
+      </div>
+      <div class="field">
+        <label>Area / Sitio / Barangay</label>
+        <input id="cArea" type="text" required />
+      </div>
+      <div class="field">
+        <label>Contact Number (SMS / Messenger)</label>
+        <input id="cPhone" type="text" placeholder="09xx-xxx-xxxx" required />
+      </div>
+      <div class="field">
+        <label>Internet Plan</label>
+        <select id="cPlan" onchange="syncPlanRate()"></select>
+      </div>
+      <div class="field">
+        <label>Monthly Amount (&#8369;)</label>
+        <input id="cRate" type="number" min="1" step="0.01" required />
+      </div>
+      <div class="field">
+        <label>Monthly Due Day (1 - 28)</label>
+        <input id="cDueDay" type="number" min="1" max="28" value="15" required />
+      </div>
+      <div class="field">
+        <label>Current Cycle Payment Status</label>
+        <select id="cPaidCycle">
+          <option value="false">Unpaid (Check Due / Overdue)</option>
+          <option value="true">Paid for Current Cycle</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Subscriber</button>
+    </form>
+  </div>
+</div>
+
+<!-- RECORD PAYMENT MODAL -->
+<div id="payModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Record Payment</h3>
+      <button class="close-x" onclick="closeModal('payModal')">&times;</button>
+    </div>
+    <form onsubmit="submitPayment(event)">
+      <input type="hidden" id="payClientId" />
+      <p id="payClientSummary" style="font-size:0.88rem; color:#334155; margin-bottom:14px;"></p>
+      <div class="field">
+        <label>Amount Collected (&#8369;)</label>
+        <input id="payAmount" type="number" min="1" step="0.01" required />
+      </div>
+      <div class="field">
+        <label>Payment Method</label>
+        <select id="payMethod">
+          <option value="Cash">Cash</option>
+          <option value="GCash">GCash</option>
+          <option value="Maya">Maya</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-success" style="width:100%;">Confirm Payment &amp; Generate Receipt</button>
+    </form>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div id="receiptModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Payment Receipt</h3>
+      <button class="close-x" onclick="closeModal('receiptModal')">&times;</button>
+    </div>
+    <div id="receiptText" class="receipt-box"></div>
+    <div class="receipt-actions">
+      <button type="button" class="btn btn-primary" onclick="copyReceipt()">Copy for SMS / Messenger</button>
+      <button type="button" class="btn btn-outline" onclick="closeModal('receiptModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = "blacklink_network_portal_v1";
+
+const DEFAULT_STATE = {
+  users: [
+    { id: "u1", name: "System Admin", username: "admin", password: "123", role: "admin" },
+    { id: "u2", name: "Field Collector", username: "staff", password: "123", role: "employee" }
+  ],
+  plans: [
+    { id: "p1", name: "Starter 25 Mbps", rate: 999 },
+    { id: "p2", name: "Home Fiber 50 Mbps", rate: 1299 },
+    { id: "p3", name: "Pro Fiber 100 Mbps", rate: 1599 }
+  ],
+  clients: [
+    { id: "c1", name: "Elena Santos", area: "Purok 2, Poblacion", phone: "0917-555-0101", planName: "Home Fiber 50 Mbps", rate: 1299, dueDay: 3, paidThisCycle: false },
+    { id: "c2", name: "Marco Villanueva", area: "Sitio Mabuhay", phone: "0918-555-0144", planName: "Starter 25 Mbps", rate: 999, dueDay: 9, paidThisCycle: false },
+    { id: "c3", name: "Tessa Mendoza", area: "Barangay San Roque", phone: "0927-555-0182", planName: "Pro Fiber 100 Mbps", rate: 1599, dueDay: 15, paidThisCycle: false },
+    { id: "c4", name: "Ramon Bautista", area: "Purok 5, Centro", phone: "0995-555-0199", planName: "Home Fiber 50 Mbps", rate: 1299, dueDay: 22, paidThisCycle: true }
+  ],
+  payments: [
+    { id: "BL-1001", date: "2026-12-01", clientId: "c4", clientName: "Ramon Bautista", method: "GCash", amount: 1299, recordedBy: "System Admin" }
+  ]
+};
+
+let state = loadState();
+let currentUser = null;
+let statusFilter = "ALL";
+let currentSection = "clients";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return structuredClone(DEFAULT_STATE);
+    return Object.assign(structuredClone(DEFAULT_STATE), JSON.parse(raw));
+  } catch {
+    return structuredClone(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function formatPeso(num) {
+  return "\u20B1" + Number(num || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fillDemo(role) {
+  document.getElementById("loginError").style.display = "none";
+  if (role === "admin") {
+    document.getElementById("usernameInput").value = "admin";
+    document.getElementById("passwordInput").value = "123";
+  } else {
+    document.getElementById("usernameInput").value = "staff";
+    document.getElementById("passwordInput").value = "123";
+  }
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const u = document.getElementById("usernameInput").value.trim().toLowerCase();
+  const p = document.getElementById("passwordInput").value;
+  const found = state.users.find(x => x.username.toLowerCase() === u && x.password === p);
+  if (!found) {
+    document.getElementById("loginError").style.display = "block";
+    return;
+  }
+  currentUser = found;
+  document.getElementById("loginView").style.display = "none";
+  document.getElementById("appShell").classList.add("active");
+  applyRoleUI();
+  renderAll();
+  showToast("Welcome, " + currentUser.name);
+}
+
+function logout() {
+  closeSidebar();
+  currentUser = null;
+  document.getElementById("appShell").classList.remove("active");
+  document.getElementById("loginView").style.display = "grid";
+  document.getElementById("usernameInput").value = "";
+  document.getElementById("passwordInput").value = "";
+}
+
+function applyRoleUI() {
+  const isAdmin = currentUser.role === "admin";
+  document.getElementById("activeRoleBadge").textContent = isAdmin ? "ADMIN" : "EMPLOYEE";
+  document.getElementById("activeUserLabel").textContent = currentUser.name;
+  document.querySelectorAll(".admin-only").forEach(el => {
+    el.style.display = isAdmin ? "block" : "none";
+  });
+  if (!isAdmin && (currentSection === "plans" || currentSection === "staff")) {
+    switchSection("clients", document.querySelector('.nav-btn[data-nav="clients"]'));
+  }
+}
+
+function toggleSidebar(force) {
+  const shell = document.getElementById("appShell");
+  const open = typeof force === "boolean" ? force : !shell.classList.contains("nav-open");
+  shell.classList.toggle("nav-open", open);
+  document.getElementById("menuToggle").setAttribute("aria-expanded", String(open));
+}
+
+function closeSidebar() {
+  toggleSidebar(false);
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeSidebar();
+});
+
+window.matchMedia("(min-width: 901px)").addEventListener("change", (e) => {
+  if (e.matches) closeSidebar();
+});
+
+function switchSection(sec, btn) {
+  closeSidebar();
+  currentSection = sec;
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  document.querySelectorAll(".panel-section").forEach(s => s.classList.remove("active"));
+  document.getElementById("sec-" + sec).classList.add("active");
+
+  const titles = {
+    clients: "Due Dates & Client Accounts",
+    payments: "Payment History",
+    plans: "Internet Plans",
+    staff: "Employees & Logins"
+  };
+  document.getElementById("pageTitle").textContent = titles[sec] || "BlackLink Network";
+  renderAll();
+}
+
+function getDueInfo(client) {
+  const today = new Date();
+  const dayNow = today.getDate();
+  if (client.paidThisCycle) {
+    return { code: "PAID", label: "Paid", badgeClass: "badge-paid", diff: 999 };
+  }
+  const diff = client.dueDay - dayNow;
+  if (diff < 0) {
+    return { code: "OVERDUE", label: "Overdue (" + Math.abs(diff) + "d)", badgeClass: "badge-overdue", diff };
+  }
+  if (diff <= 5) {
+    return { code: "DUE_SOON", label: diff === 0 ? "Due Today" : "Due in " + diff + "d", badgeClass: "badge-due", diff };
+  }
+  return { code: "UPCOMING", label: "Due Day " + client.dueDay, badgeClass: "badge-due", diff };
+}
+
+function setStatusFilter(filter, btn) {
+  statusFilter = filter;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderClients();
+}
+
+function renderAll() {
+  document.getElementById("refDateLabel").textContent = new Date().toLocaleDateString("en-PH", {
+    year: "numeric", month: "short", day: "numeric"
+  });
+  renderKPIs();
+  renderClients();
+  renderPayments();
+  renderPlans();
+  renderStaff();
+}
+
+function renderKPIs() {
+  const isAdmin = currentUser.role === "admin";
+  let overdueCount = 0, dueSoonCount = 0, unpaidAmount = 0, collectedTotal = 0;
+
+  state.clients.forEach(c => {
+    const info = getDueInfo(c);
+    if (info.code === "OVERDUE") overdueCount++;
+    if (info.code === "DUE_SOON") dueSoonCount++;
+    if (!c.paidThisCycle) unpaidAmount += Number(c.rate);
+  });
+
+  state.payments.forEach(p => {
+    if (isAdmin || p.recordedBy === currentUser.name) {
+      collectedTotal += Number(p.amount);
+    }
+  });
+
+  const cards = [
+    { label: "Total Clients", value: state.clients.length, hint: "Active subscriber accounts" },
+    { label: "Overdue Accounts", value: overdueCount, hint: "Past monthly due date" },
+    { label: "Due Soon (<=5 Days)", value: dueSoonCount, hint: "Upcoming monthly bills" },
+    { label: "Unpaid Due Balances", value: formatPeso(unpaidAmount), hint: "Pending collection" }
+  ];
+
+  if (isAdmin) {
+    cards.push({ label: "Logged Collections", value: formatPeso(collectedTotal), hint: "Recorded receipts" });
+  } else {
+    cards.push({ label: "My Logged Collections", value: formatPeso(collectedTotal), hint: "Recorded by " + currentUser.name });
+  }
+
+  document.getElementById("kpiGrid").innerHTML = cards.map(k => `
+    <div class="kpi-card">
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value}</div>
+      <div class="hint">${k.hint}</div>
+    </div>
+  `).join("");
+}
+
+function renderClients() {
+  const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+  const tbody = document.getElementById("clientsTbody");
+
+  const filtered = state.clients.filter(c => {
+    const info = getDueInfo(c);
+    if (statusFilter !== "ALL" && info.code !== statusFilter) return false;
+    if (!q) return true;
+    return [c.name, c.area, c.phone, c.planName].some(v => String(v || "").toLowerCase().includes(q));
+  });
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:24px;">No matching client records found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(c => {
+    const info = getDueInfo(c);
+    const bal = c.paidThisCycle ? 0 : c.rate;
+    const isAdmin = currentUser.role === "admin";
+    return `
+      <tr>
+        <td class="cell-primary">
+          <strong>${escapeHtml(c.name)}</strong><br/>
+          <span style="font-size:0.78rem; color:#64748b;">${escapeHtml(c.area)} &bull; ${escapeHtml(c.phone)}</span>
+        </td>
+        <td data-label="Plan">${escapeHtml(c.planName)}</td>
+        <td data-label="Monthly Due Day">Every <strong>${c.dueDay}</strong></td>
+        <td data-label="Due Status"><span class="badge ${info.badgeClass}">${info.label}</span></td>
+        <td data-label="Balance"><strong>${formatPeso(bal)}</strong></td>
+        <td class="cell-actions">
+          <div class="actions-cell">
+            <button type="button" class="btn btn-success btn-sm" onclick="openPayModal('${c.id}')">Record Pay</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openClientModal('${c.id}')">Edit</button>
+            ${isAdmin ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteClient('${c.id}')">Delete</button>` : ""}
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function populatePlanSelect(selectedName) {
+  const sel = document.getElementById("cPlan");
+  sel.innerHTML = state.plans.map(p =>
+    `<option value="${escapeHtml(p.name)}" data-rate="${p.rate}" ${p.name === selectedName ? "selected" : ""}>${escapeHtml(p.name)} (${formatPeso(p.rate)})</option>`
+  ).join("");
+}
+
+function syncPlanRate() {
+  const sel = document.getElementById("cPlan");
+  const opt = sel.options[sel.selectedIndex];
+  if (opt && opt.dataset.rate) {
+    document.getElementById("cRate").value = opt.dataset.rate;
+  }
+}
+
+function openClientModal(clientId) {
+  const c = clientId ? state.clients.find(x => x.id === clientId) : null;
+  document.getElementById("clientModalTitle").textContent = c ? "Edit Subscriber" : "Add Subscriber";
+  document.getElementById("editClientId").value = c ? c.id : "";
+  document.getElementById("cName").value = c ? c.name : "";
+  document.getElementById("cArea").value = c ? c.area : "";
+  document.getElementById("cPhone").value = c ? c.phone : "";
+  populatePlanSelect(c ? c.planName : (state.plans[0] ? state.plans[0].name : ""));
+  document.getElementById("cRate").value = c ? c.rate : (state.plans[0] ? state.plans[0].rate : 999);
+  document.getElementById("cDueDay").value = c ? c.dueDay : 15;
+  document.getElementById("cPaidCycle").value = c ? String(Boolean(c.paidThisCycle)) : "false";
+  document.getElementById("clientModal").classList.add("open");
+}
+
+function saveClient(e) {
+  e.preventDefault();
+  const id = document.getElementById("editClientId").value;
+  const payload = {
+    name: document.getElementById("cName").value.trim(),
+    area: document.getElementById("cArea").value.trim(),
+    phone: document.getElementById("cPhone").value.trim(),
+    planName: document.getElementById("cPlan").value,
+    rate: Number(document.getElementById("cRate").value),
+    dueDay: Math.min(28, Math.max(1, Number(document.getElementById("cDueDay").value))),
+    paidThisCycle: document.getElementById("cPaidCycle").value === "true"
+  };
+
+  if (id) {
+    const idx = state.clients.findIndex(x => x.id === id);
+    if (idx !== -1) state.clients[idx] = Object.assign({}, state.clients[idx], payload);
+    showToast("Subscriber updated");
+  } else {
+    state.clients.unshift(Object.assign({ id: "c_" + Date.now() }, payload));
+    showToast("Subscriber added");
+  }
+  saveState();
+  closeModal("clientModal");
+  renderAll();
+}
+
+function deleteClient(id) {
+  if (currentUser.role !== "admin") return;
+  if (!confirm("Delete this subscriber record?")) return;
+  state.clients = state.clients.filter(x => x.id !== id);
+  saveState();
+  renderAll();
+  showToast("Subscriber deleted");
+}
+
+function openPayModal(clientId) {
+  const c = state.clients.find(x => x.id === clientId);
+  if (!c) return;
+  document.getElementById("payClientId").value = c.id;
+  document.getElementById("payClientSummary").textContent =
+    `${c.name} (${c.area}) — Plan: ${c.planName} | Monthly Due Day: ${c.dueDay}`;
+  document.getElementById("payAmount").value = c.paidThisCycle ? c.rate : c.rate;
+  document.getElementById("payModal").classList.add("open");
+}
+
+function submitPayment(e) {
+  e.preventDefault();
+  const clientId = document.getElementById("payClientId").value;
+  const amount = Number(document.getElementById("payAmount").value);
+  const method = document.getElementById("payMethod").value;
+  const c = state.clients.find(x => x.id === clientId);
+  if (!c) return;
+
+  c.paidThisCycle = true;
+  const receiptNo = "BL-" + Math.floor(1000 + Math.random() * 9000);
+  const dateStr = new Date().toISOString().slice(0, 10);
+
+  const payment = {
+    id: receiptNo,
+    date: dateStr,
+    clientId: c.id,
+    clientName: c.name,
+    method,
+    amount,
+    recordedBy: currentUser.name
+  };
+  state.payments.unshift(payment);
+  saveState();
+  closeModal("payModal");
+  renderAll();
+  showReceipt(payment, c);
+}
+
+function showReceipt(payment, clientObj) {
+  const c = clientObj || state.clients.find(x => x.id === payment.clientId) || {};
+  const text =
+`BLACKLINK NETWORK
+Bridging Communication
+------------------------
+Receipt #: ${payment.id}
+Date: ${payment.date}
+Client: ${payment.clientName}
+Area: ${c.area || "N/A"}
+Plan: ${c.planName || "Internet Plan"}
+Amount Paid: ${formatPeso(payment.amount)}
+Method: ${payment.method}
+Status: PAID
+Received By: ${payment.recordedBy}
+Thank you for choosing BlackLink Network!`;
+
+  document.getElementById("receiptText").textContent = text;
+  document.getElementById("receiptModal").classList.add("open");
+}
+
+function copyReceipt() {
+  const txt = document.getElementById("receiptText").textContent;
+  navigator.clipboard?.writeText(txt);
+  showToast("Receipt copied for SMS / Messenger");
+}
+
+function renderPayments() {
+  const tbody = document.getElementById("paymentsTbody");
+  if (!state.payments.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:#64748b; padding:24px;">No payments recorded yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = state.payments.map(p => `
+    <tr>
+      <td data-label="Receipt #"><strong>${escapeHtml(p.id)}</strong></td>
+      <td data-label="Date">${escapeHtml(p.date)}</td>
+      <td data-label="Client">${escapeHtml(p.clientName)}</td>
+      <td data-label="Method">${escapeHtml(p.method)}</td>
+      <td data-label="Amount"><strong>${formatPeso(p.amount)}</strong></td>
+      <td data-label="Recorded By">${escapeHtml(p.recordedBy)}</td>
+      <td data-label="Receipt"><button type="button" class="btn btn-outline btn-sm" onclick="showReceiptById('${p.id}')">View</button></td>
+    </tr>
+  `).join("");
+}
+
+function showReceiptById(id) {
+  const p = state.payments.find(x => x.id === id);
+  if (p) showReceipt(p);
+}
+
+function renderPlans() {
+  const el = document.getElementById("plansList");
+  el.innerHTML = state.plans.map(p => `
+    <div class="list-row">
+      <div>
+        <strong>${escapeHtml(p.name)}</strong><br/>
+        <span style="font-size:0.82rem; color:#64748b;">${formatPeso(p.rate)} / month</span>
+      </div>
+      ${state.plans.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="deletePlan('${p.id}')">Remove</button>` : ""}
+    </div>
+  `).join("");
+}
+
+function addPlan(e) {
+  e.preventDefault();
+  if (currentUser.role !== "admin") return;
+  const name = document.getElementById("planName").value.trim();
+  const rate = Number(document.getElementById("planRate").value);
+  state.plans.push({ id: "p_" + Date.now(), name, rate });
+  saveState();
+  document.getElementById("planName").value = "";
+  document.getElementById("planRate").value = "";
+  renderPlans();
+  showToast("Plan added");
+}
+
+function deletePlan(id) {
+  if (currentUser.role !== "admin") return;
+  state.plans = state.plans.filter(p => p.id !== id);
+  saveState();
+  renderPlans();
+  showToast("Plan removed");
+}
+
+function renderStaff() {
+  const el = document.getElementById("staffList");
+  el.innerHTML = state.users.map(u => `
+    <div class="list-row">
+      <div>
+        <strong>${escapeHtml(u.name)}</strong> <span class="badge badge-paid">${u.role.toUpperCase()}</span><br/>
+        <span style="font-size:0.8rem; color:#64748b;">Username: <code>${escapeHtml(u.username)}</code></span>
+      </div>
+      ${u.role !== "admin" ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteEmployee('${u.id}')">Remove</button>` : ""}
+    </div>
+  `).join("");
+}
+
+function addEmployee(e) {
+  e.preventDefault();
+  if (currentUser.role !== "admin") return;
+  const name = document.getElementById("empName").value.trim();
+  const username = document.getElementById("empUser").value.trim();
+  const password = document.getElementById("empPass").value;
+  if (state.users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+    alert("That username already exists.");
+    return;
+  }
+  state.users.push({ id: "u_" + Date.now(), name, username, password, role: "employee" });
+  saveState();
+  document.getElementById("empName").value = "";
+  document.getElementById("empUser").value = "";
+  document.getElementById("empPass").value = "";
+  renderStaff();
+  showToast("Employee login created");
+}
+
+function deleteEmployee(id) {
+  if (currentUser.role !== "admin") return;
+  state.users = state.users.filter(u => u.id !== id);
+  saveState();
+  renderStaff();
+  showToast("Employee removed");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

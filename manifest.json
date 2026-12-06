@@ -1,0 +1,25 @@
+{
+  "name": "BlackLink Network",
+  "short_name": "BlackLink",
+  "description": "BlackLink Network \u2014 Bridging Communication. ISP Client Billing & Monthly Due-Date Portal.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "644.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "644.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
